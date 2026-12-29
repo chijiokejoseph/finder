@@ -4,12 +4,7 @@ Follow these rules for every task.
 
 ## Planning and Approval
 
-- When prompted with any task, do not execute it immediately. First draft a
-  working plan and present the plan to the user for approval. Once the user
-  has approved the plan, proceed.
-- The agent is only allowed to skip plan mode if the user explicitly requests
-  it with the exact keyword `NO PLAN`. Otherwise, always plan first and wait
-  for approval.
+- Follow `.agents/rules/arc/plan.md` for every task.
 
 ## First-Run Project Discovery
 
@@ -53,25 +48,20 @@ Follow these rules for every task.
 ## Agent Run Commands (ARC)
 
 - ARC means "Agent Run Command".
-- Recognize these equivalent flags in a user prompt as instructions to run the
-  linked rule rather than literal task text:
-  - `/arc:repo-profile`, `/arc-repo-profile`, `/arc/repo-profile`, or
-    `/repo-profile`: re-inspect the repository and update
-    `.agents/artifacts/repo-profile.md` using
-    `.agents/rules/arc/repo-profile.md`.
-  - `/arc:repo-skills`, `/arc-repo-skills`, `/arc/repo-skills`, or
-    `/repo-skills`: recommend and install skills using
-    `.agents/rules/arc/repo-skills.md`, recording successfully installed skills
-    in `.agents/artifacts/repo-skills.md`.
-  - `/arc:search-skills`, `/arc-search-skills`, `/arc/search-skills`, or
-    `/search-skills`: search for requested skills and install selected
-    recommendations using `.agents/rules/arc/search-skills.md`, recording
-    successfully installed skills in `.agents/artifacts/repo-skills.md`.
-- When profile and skill ARC flags appear in the same prompt, run the
-  repo-profile workflow first. When repo-skills and search-skills flags appear
-  together, run repo-skills first.
-- Flag workflows modify files only after explicit user confirmations or
-  selections. Unrelated task work still follows **Planning and Approval**.
+- Use `.agents/rules/arc/arc.md` as the index for rule files, loading
+  requirements, trigger flags, `/noarc` ignore flags, and conflict handling
+  (`conflict.md`). Do not rely on this file for a summary of ARC rules.
+- Load the ARC files required by `arc.md`'s Loading section and table, unless
+  an explicit `/noarc` flag ignores them. `.agents/rules/arc/conflict.md` is
+  always active and must always be read and applied, even when `/noarc` flags
+  ignore other ARC rules. It resolves conflicts by comparing both flag names and
+  instructions.
+- Verify that every required ARC file for the task is in context by comparing
+  the files you loaded with the `Load` column and table in `arc.md`. If any
+  required file is missing, read it before proceeding; do not continue until
+  the check passes. State the result of this check in the final response.
+- Apply the loaded ARC rules, except rule files ignored by explicit `/noarc`
+  instructions in the user prompt.
 
 ## Rule Applicability and Tool Fallbacks
 
@@ -79,8 +69,6 @@ Follow these rules for every task.
   scope.
 - Rules in `.agents/rules/` may include language- or file-specific sections.
   Check each section's `Applies to:` condition before applying it.
-- Before creating or updating a project README, apply
-  `.agents/rules/readme.md`.
 - Apply general rules to all edits, and apply a language-specific rule only when
   editing files or embedded content that match its stated scope.
 - When a rule requires a tool, select it in this order:
@@ -107,17 +95,7 @@ Follow these rules for every task.
 
 ## Time Estimation and Timer
 
-- At the start of every response, before any other text or tool call, print
-  `Time estimate: <duration>` as the first line. Include the time needed for
-  any post-verification tasks in the estimate.
-- During every operation, start an internal programmable timer after printing
-  the estimate to track how much time you have spent working.
-- If you complete the task before the timer triggers, cancel the timer and
-  report the actual elapsed time alongside the verification results.
-- If the timer triggers while your task is still incomplete, stop your task
-  immediately and re-read all the changes that you have made to identify any
-  issues that have not been fixed or that have been introduced, and then
-  display them to the user.
+- Follow `.agents/rules/arc/timer.md` for every response.
 
 ## Project Overview
 
