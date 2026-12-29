@@ -78,8 +78,18 @@ name = "finder"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "finder-macros",
  "regex",
  "thiserror",
+]
+
+[[package]]
+name = "finder-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.12",
 ]
 
 [[package]]
