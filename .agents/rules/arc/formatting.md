@@ -3,6 +3,31 @@
 These rules define formatting, documentation, and type-checking conventions.
 Check each section's applicability scope before applying its rules.
 
+## Trigger
+
+Recognize any of these trigger flags in a user prompt (`/arc`-prefixed forms
+are canonical; the bare alias is best-effort):
+
+- `/arc:formatting`
+- `/arc-formatting`
+- `/arc/formatting`
+- `/formatting`
+
+Treat the flag as an instruction to cross-check the work in the accompanying
+task against these rules, not as literal task text. Any remaining text in the
+prompt is the task these rules apply to. When the flag is present, include this
+cross-check in the final verification report.
+
+## Ignore Flag
+
+Use the following ignore flag for this rule:
+
+- `/noarc/formatting`
+
+Equivalent separator variants (`/noarc:formatting`, `/noarc-formatting`) are
+documented in `arc.md`. Treat the flag as an instruction to skip this rule
+file, not as literal task text. The `/noarc` prefix is required.
+
 ## How to Apply These Rules
 
 - Rules marked `Applies to: all code and notebook edits` apply to every edit.

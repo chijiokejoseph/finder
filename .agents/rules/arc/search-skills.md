@@ -5,7 +5,8 @@ requested by the user and installs the recommendations they select.
 
 ## Trigger
 
-Recognize any of these equivalent flags in a user prompt:
+Recognize any of these trigger flags in a user prompt (`/arc`-prefixed forms
+are canonical; the bare alias is best-effort):
 
 - `/arc:search-skills`
 - `/arc-search-skills`
@@ -17,6 +18,17 @@ Any text after the flag is the skill or list of skills to search for. When
 repo-profile and search-skills commands appear in the same prompt, run the
 repo-profile workflow first. When repo-skills and search-skills commands appear
 together, run repo-skills first.
+
+## Ignore Flag
+
+Use the following ignore flag for this rule:
+
+- `/noarc/search-skills`
+
+Equivalent separator variants (`/noarc:search-skills`,
+`/noarc-search-skills`) are documented in `arc.md`. Treat the flag as an
+instruction to skip this rule file, not as literal task text. The `/noarc`
+prefix is required.
 
 ## Search Input
 

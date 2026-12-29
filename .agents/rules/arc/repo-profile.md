@@ -5,7 +5,8 @@ and updates `.agents/artifacts/repo-profile.md`.
 
 ## Trigger
 
-Recognize any of these equivalent flags in a user prompt:
+Recognize any of these trigger flags in a user prompt (`/arc`-prefixed forms
+are canonical; the bare alias is best-effort):
 
 - `/arc:repo-profile`
 - `/arc-repo-profile`
@@ -15,6 +16,17 @@ Recognize any of these equivalent flags in a user prompt:
 Treat the flag as an instruction to run this workflow, not as literal task
 text. When repo-profile and any skill ARC command appear in the same prompt,
 run this workflow first.
+
+## Ignore Flag
+
+Use the following ignore flag for this rule:
+
+- `/noarc/repo-profile`
+
+Equivalent separator variants (`/noarc:repo-profile`,
+`/noarc-repo-profile`) are documented in `arc.md`. Treat the flag as an
+instruction to skip this rule file, not as literal task text. The `/noarc`
+prefix is required.
 
 ## Profile Fields
 
@@ -67,8 +79,8 @@ Each profile value uses one of these states:
 6. If the user gives no explicit confirmation, make no changes to
    `.agents/artifacts/repo-profile.md`.
 7. Report which items were applied, skipped, or left unconfirmed.
-8. After confirmed profile updates, apply `.agents/rules/readme.md`. Update the
-   README Tech Stack and layout only from confirmed profile values.
+8. After confirmed profile updates, apply `.agents/rules/arc/repo-readme.md`.
+   Update the README Tech Stack and layout only from confirmed profile values.
 
 ## Boundaries
 

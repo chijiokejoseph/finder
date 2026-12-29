@@ -2,6 +2,33 @@
 
 These rules govern project README files.
 
+## Trigger
+
+Recognize any of these trigger flags in a user prompt (`/arc`-prefixed forms
+are canonical; the bare alias is best-effort):
+
+- `/arc:repo-readme`
+- `/arc-repo-readme`
+- `/arc/repo-readme`
+- `/repo-readme`
+
+Treat the flag as an instruction to follow these rules for the accompanying
+task, not as literal task text. Any remaining text in the prompt is the task
+these rules apply to. For example, `/arc-repo-readme generate a readme for this
+repo` means to follow `.agents/rules/arc/repo-readme.md` when generating a
+README for this repository. When the flag is present, cross-check the resulting
+README against these rules before finishing.
+
+## Ignore Flag
+
+Use the following ignore flag for this rule:
+
+- `/noarc/repo-readme`
+
+Equivalent separator variants (`/noarc:repo-readme`, `/noarc-repo-readme`) are
+documented in `arc.md`. Treat the flag as an instruction to skip this rule
+file, not as literal task text. The `/noarc` prefix is required.
+
 ## Scope
 
 **Applies to:** project README files (for example, `README.md`) when creating

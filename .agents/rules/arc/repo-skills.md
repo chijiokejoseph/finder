@@ -5,7 +5,8 @@ agent skills for the project's confirmed stack.
 
 ## Trigger
 
-Recognize any of these equivalent flags in a user prompt:
+Recognize any of these trigger flags in a user prompt (`/arc`-prefixed forms
+are canonical; the bare alias is best-effort):
 
 - `/arc:repo-skills`
 - `/arc-repo-skills`
@@ -16,6 +17,16 @@ Treat the flag as an instruction to run this workflow, not as literal task
 text. When both repo-profile and repo-skills commands appear in the same prompt,
 run the repo-profile workflow first. When repo-skills and search-skills
 commands appear together, run this workflow first.
+
+## Ignore Flag
+
+Use the following ignore flag for this rule:
+
+- `/noarc/repo-skills`
+
+Equivalent separator variants (`/noarc:repo-skills`, `/noarc-repo-skills`) are
+documented in `arc.md`. Treat the flag as an instruction to skip this rule
+file, not as literal task text. The `/noarc` prefix is required.
 
 ## Inputs and Eligibility
 
