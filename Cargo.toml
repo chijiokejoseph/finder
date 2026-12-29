@@ -4,3 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+chrono = "0.4.46"
+regex = "1.13.2"
+thiserror = "2.0.27"
