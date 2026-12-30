@@ -2,6 +2,7 @@ use syn::{GenericArgument, Ident, PathArguments, Token, Type, punctuated::Punctu
 
 mod container;
 mod option;
+mod string;
 
 /// Holds the getter method and field identifiers used during getter rewriting.
 #[derive(Clone, Copy)]
@@ -61,3 +62,4 @@ fn single_type_arg(generic_args: &Punctuated<GenericArgument, Token![,]>) -> Opt
 
 pub(crate) use container::rewrite_vec_getter;
 pub(crate) use option::rewrite_option_getter;
+pub(crate) use string::rewrite_string_getter;

@@ -31,7 +31,7 @@ use syn::{Data::Struct, DeriveInput, Fields::Named, FieldsNamed, parse_macro_inp
 
 use crate::{
     copy_trait::{has_getter_copy, is_copy_input, is_copy_type},
-    rewrite::{AccessorIdents, rewrite_option_getter, rewrite_vec_getter},
+    rewrite::{AccessorIdents, rewrite_option_getter, rewrite_string_getter, rewrite_vec_getter},
 };
 
 /// Extracts the named fields from a struct input.
@@ -139,10 +139,11 @@ pub fn get_property(stream: TokenStream) -> TokenStream {
                 }
             };
 
-            // Prefer a specialized getter when the field is Option or Vec.
+            // Prefer a specialized getter when the field is Option, Vec, or String.
             let idents = AccessorIdents::new(&fn_name, name);
-            let rewritten =
-                rewrite_option_getter(ty, idents).or_else(|| rewrite_vec_getter(ty, idents));
+            let rewritten = rewrite_option_getter(ty, idents)
+                .or_else(|| rewrite_vec_getter(ty, idents))
+                .or_else(|| rewrite_string_getter(ty, idents));
 
             rewritten.unwrap_or(default_getter)
         })
