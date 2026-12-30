@@ -83,6 +83,9 @@ pub fn get_property(stream: TokenStream) -> TokenStream {
     let input = parse_macro_input!(stream as DeriveInput);
     let ident = &input.ident;
 
+    // Split the input generics for use in the generated implementation.
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+
     // Reject non-struct and non-named-field inputs with a spanned compile error.
     let fields = match extract_named_fields(&input) {
         Ok(fields) => fields,
@@ -109,8 +112,9 @@ pub fn get_property(stream: TokenStream) -> TokenStream {
         })
         .collect::<Vec<_>>();
 
+    // Emit the generated implementation block.
     quote! {
-        impl #ident {
+        impl #impl_generics #ident #ty_generics #where_clause {
             #(#fn_tokens)*
         }
     }
@@ -143,6 +147,9 @@ pub fn set_property(stream: TokenStream) -> TokenStream {
     let input = parse_macro_input!(stream as DeriveInput);
     let ident = &input.ident;
 
+    // Split the input generics for use in the generated implementation.
+    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+
     // Reject non-struct and non-named-field inputs with a spanned compile error.
     let fields = match extract_named_fields(&input) {
         Ok(fields) => fields,
@@ -159,8 +166,11 @@ pub fn set_property(stream: TokenStream) -> TokenStream {
             let ty = &f.ty;
             let name_str = name.to_string();
             let fn_name_str = format!("set_{name_str}");
+
             // Use the call site's span so callers can name the generated method.
             let fn_name = Ident::new(&fn_name_str, Span::call_site());
+
+            // Generate the setter method tokens.
             quote! {
                 pub fn #fn_name(&mut self, value: #ty) {
                     return self.#name = value
@@ -169,8 +179,9 @@ pub fn set_property(stream: TokenStream) -> TokenStream {
         })
         .collect::<Vec<_>>();
 
+    // Emit the generated implementation block.
     quote! {
-        impl #ident {
+        impl #impl_generics #ident #ty_generics #where_clause {
             #(#fn_tokens)*
         }
     }
