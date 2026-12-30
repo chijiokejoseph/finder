@@ -21,10 +21,14 @@
 //! assert_eq!(user.get_name(), "Grace");
 //! ```
 
+mod copy_trait;
+
 use proc_macro::TokenStream;
 use proc_macro2::{Ident, Span};
 use quote::quote;
 use syn::{Data::Struct, DeriveInput, Fields::Named, FieldsNamed, parse_macro_input};
+
+use crate::copy_trait::{has_getter_copy, is_copy_input, is_copy_type};
 
 /// Extracts the named fields from a struct input.
 ///
@@ -77,7 +81,7 @@ fn extract_named_fields(input: &DeriveInput) -> syn::Result<&FieldsNamed> {
 /// };
 /// assert_eq!(user.get_name(), "Ada");
 /// ```
-#[proc_macro_derive(Getter)]
+#[proc_macro_derive(Getter, attributes(getter))]
 pub fn get_property(stream: TokenStream) -> TokenStream {
     // Parse the derive input, reporting syntax errors at their original spans.
     let input = parse_macro_input!(stream as DeriveInput);
@@ -85,6 +89,9 @@ pub fn get_property(stream: TokenStream) -> TokenStream {
 
     // Split the input generics for use in the generated implementation.
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
+
+    // Check whether the input type itself derives Copy.
+    let is_all_copy = is_copy_input(&input);
 
     // Reject non-struct and non-named-field inputs with a spanned compile error.
     let fields = match extract_named_fields(&input) {
@@ -102,8 +109,26 @@ pub fn get_property(stream: TokenStream) -> TokenStream {
             let ty = &f.ty;
             let name_str = name.to_string();
             let fn_name_str = format!("get_{name_str}");
+
             // Use the call site's span so callers can name the generated method.
             let fn_name = Ident::new(&fn_name_str, Span::call_site());
+
+            // Check whether the field type matches a known Copy token.
+            let is_field_copy = is_copy_type(ty);
+
+            // Check whether the field has an explicit #[getter(copy)] attribute.
+            let is_getter_copy = has_getter_copy(&f.attrs);
+
+            // Return Copy-compatible fields by value.
+            if is_all_copy || is_field_copy || is_getter_copy {
+                return quote! {
+                    pub fn #fn_name(&self) -> #ty {
+                        return self.#name
+                    }
+                };
+            }
+
+            // Borrow fields that do not qualify for a by-value getter.
             quote! {
                 pub fn #fn_name(&self) -> &#ty {
                     return &self.#name
