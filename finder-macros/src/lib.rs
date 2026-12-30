@@ -22,13 +22,17 @@
 //! ```
 
 mod copy_trait;
+mod rewrite;
 
 use proc_macro::TokenStream;
 use proc_macro2::{Ident, Span};
 use quote::quote;
 use syn::{Data::Struct, DeriveInput, Fields::Named, FieldsNamed, parse_macro_input};
 
-use crate::copy_trait::{has_getter_copy, is_copy_input, is_copy_type};
+use crate::{
+    copy_trait::{has_getter_copy, is_copy_input, is_copy_type},
+    rewrite::{AccessorIdents, rewrite_option_getter, rewrite_vec_getter},
+};
 
 /// Extracts the named fields from a struct input.
 ///
@@ -129,11 +133,18 @@ pub fn get_property(stream: TokenStream) -> TokenStream {
             }
 
             // Borrow fields that do not qualify for a by-value getter.
-            quote! {
+            let default_getter = quote! {
                 pub fn #fn_name(&self) -> &#ty {
-                    return &self.#name
+                    &self.#name
                 }
-            }
+            };
+
+            // Prefer a specialized getter when the field is Option or Vec.
+            let idents = AccessorIdents::new(&fn_name, name);
+            let rewritten =
+                rewrite_option_getter(ty, idents).or_else(|| rewrite_vec_getter(ty, idents));
+
+            rewritten.unwrap_or(default_getter)
         })
         .collect::<Vec<_>>();
 
