@@ -34,8 +34,13 @@ fn single_type_arg(generic_args: &Punctuated<GenericArgument, Token![,]>) -> Opt
     Some(inner_ty)
 }
 
-/// Parses a supported wrapper type into its layer and inner type.
+/// Parses a supported wrapper type into its layer and inner type or tuple elements.
 pub(super) fn classify_type(ty: &Type) -> Option<TypeLayer<'_>> {
+    // Non-empty tuples rewrite each element into a tuple of borrowed views.
+    if let Type::Tuple(tuple) = ty {
+        return (!tuple.elems.is_empty()).then_some(TypeLayer::Tuple(&tuple.elems));
+    }
+
     // Only plain path types without a qualified self can be classified.
     let Type::Path(ty_path) = ty else {
         return None;
@@ -64,6 +69,14 @@ pub(super) fn classify_type(ty: &Type) -> Option<TypeLayer<'_>> {
 
     if matches_type(path, &["std", "alloc"], "vec", "Vec") {
         return Some(TypeLayer::Vec(inner));
+    }
+
+    // Box, Rc, and Arc all dereference transparently to their inner value.
+    if matches_type(path, &["std", "alloc"], "boxed", "Box")
+        || matches_type(path, &["std", "alloc"], "rc", "Rc")
+        || matches_type(path, &["std", "alloc"], "sync", "Arc")
+    {
+        return Some(TypeLayer::SmartPointer(inner));
     }
 
     None

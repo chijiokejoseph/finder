@@ -53,6 +53,24 @@ mod tests {
     }
 
     #[test]
+    fn rewrite_getter_emits_specialized_method() {
+        let ty: Type = parse_str("Arc<Option<Vec<String>>>").expect("type should parse");
+        let getter = Ident::new("get_items", Span::call_site());
+        let field = Ident::new("items", Span::call_site());
+        let method = rewrite_getter(&ty, AccessorIdents::new(&getter, &field))
+            .expect("Arc should produce a specialized getter");
+
+        assert_eq!(
+            tokens(method),
+            tokens(quote! {
+                pub fn get_items(&self) -> Option<&[String]> {
+                    (&**(&self.items)).as_ref().map(|value| (value).as_slice())
+                }
+            })
+        );
+    }
+
+    #[test]
     fn unsupported_wrappers_fall_back_to_default_getter() {
         let getter = Ident::new("get_field", Span::call_site());
         let field = Ident::new("field", Span::call_site());
