@@ -1,65 +1,69 @@
-use syn::{GenericArgument, Ident, PathArguments, Token, Type, punctuated::Punctuated};
+//! Recursive getter rewriting for supported standard-library field types.
 
-mod container;
-mod option;
-mod string;
+use proc_macro2::TokenStream;
+use quote::quote;
+use syn::Type;
 
-/// Holds the getter method and field identifiers used during getter rewriting.
-#[derive(Clone, Copy)]
-pub(crate) struct AccessorIdents<'a> {
-    getter: &'a Ident,
-    field: &'a Ident,
+mod accessor_idents;
+mod build_plan;
+mod classify_type;
+mod getter_plan;
+mod type_layer;
+mod types;
+
+pub(crate) use accessor_idents::AccessorIdents;
+
+use build_plan::build_plan;
+use classify_type::classify_type;
+use getter_plan::GetterPlan;
+
+/// Emits a specialized getter when the field type has a supported outer wrapper.
+pub(crate) fn rewrite_getter(ty: &Type, idents: AccessorIdents<'_>) -> Option<TokenStream> {
+    classify_type(ty)?;
+
+    // Build the complete getter from the recursive return type and body plan.
+    let AccessorIdents { getter, field } = idents;
+    let plan = build_plan(ty, quote!(&self.#field));
+    let GetterPlan { return_ty, body } = plan;
+
+    Some(quote! {
+        pub fn #getter(&self) -> #return_ty {
+            #body
+        }
+    })
 }
 
-impl<'a> AccessorIdents<'a> {
-    pub(crate) fn new(getter: &'a Ident, field: &'a Ident) -> Self {
-        Self { getter, field }
+#[cfg(test)]
+mod tests {
+    use proc_macro2::{Ident, Span};
+    use quote::{ToTokens, quote};
+    use syn::{Type, parse_str};
+
+    use super::{AccessorIdents, build_plan::build_plan, getter_plan::GetterPlan, rewrite_getter};
+
+    // Build a plan for a parsed field type using a representative field reference.
+    pub(super) fn plan_for(source: &str) -> GetterPlan {
+        let ty: Type = parse_str(source).expect("type should parse");
+        build_plan(&ty, quote!(&self.field))
+    }
+
+    // Render tokens to a compact string for structural comparison.
+    pub(super) fn tokens(value: impl ToTokens) -> String {
+        value.to_token_stream().to_string()
+    }
+
+    #[test]
+    fn unsupported_wrappers_fall_back_to_default_getter() {
+        let getter = Ident::new("get_field", Span::call_site());
+        let field = Ident::new("field", Span::call_site());
+
+        for source in ["Mutex<Vec<u8>>", "RefCell<String>", "Vec"] {
+            let ty: Type = parse_str(source).expect("type should parse");
+
+            assert!(
+                rewrite_getter(&ty, AccessorIdents::new(&getter, &field)).is_none(),
+                "{source}"
+            );
+        }
     }
 }
-
-/// Returns the angle-bracketed generic arguments when `ty` is a supported path.
-pub(crate) fn generic_type_args<'a>(
-    ty: &'a Type,
-    type_names: &[&str],
-) -> Option<&'a Punctuated<GenericArgument, Token![,]>> {
-    // Only plain path types without a qualified self can carry generic arguments.
-    let Type::Path(ty_path) = ty else { return None };
-
-    if ty_path.qself.is_some() {
-        return None;
-    }
-
-    let last_segment = ty_path.path.segments.last()?;
-
-    if !type_names
-        .iter()
-        .copied()
-        .any(|name| last_segment.ident == name)
-    {
-        return None;
-    }
-
-    let PathArguments::AngleBracketed(args) = &last_segment.arguments else {
-        return None;
-    };
-
-    Some(&args.args)
-}
-
-/// Extracts the single type argument from a generic argument list.
-fn single_type_arg(generic_args: &Punctuated<GenericArgument, Token![,]>) -> Option<&Type> {
-    // Restrict the list to exactly one argument that is a type.
-    if generic_args.len() != 1 {
-        return None;
-    }
-
-    let GenericArgument::Type(inner_ty) = generic_args.first()? else {
-        return None;
-    };
-
-    Some(inner_ty)
-}
-
-pub(crate) use container::rewrite_vec_getter;
-pub(crate) use option::rewrite_option_getter;
-pub(crate) use string::rewrite_string_getter;
