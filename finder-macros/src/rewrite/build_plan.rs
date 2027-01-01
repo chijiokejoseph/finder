@@ -1,3 +1,5 @@
+//! Recursive planning that turns field types into getter return types and bodies.
+
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Type, parse_quote};

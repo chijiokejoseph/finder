@@ -1,4 +1,4 @@
-//! Helpers for detecting `Copy` inputs and field types.
+//! Helpers for classifying field types as `Copy`, references, or peeled types.
 
 use syn::Type;
 
@@ -9,12 +9,14 @@ use syn::Type;
 /// struct-level `Copy` detection is not performed.
 pub(crate) fn is_copy_type(ty: &Type) -> bool {
     match ty {
-        // Match numeric primitives by their final path segment.
+        // Match Copy primitives by their final path segment.
         Type::Path(type_path) => {
+            // Require at least one path segment before checking its name.
             let Some(segment) = type_path.path.segments.last() else {
                 return false;
             };
 
+            // Accept only known non-reference Copy primitives.
             matches!(
                 segment.ident.to_string().as_str(),
                 "i8" | "i16"
@@ -75,6 +77,7 @@ mod tests {
 
     // Parse source text into a type for type-token matching tests.
     fn parse_type(source: &str) -> Type {
+        // Parse the type text with a clear panic message on invalid input.
         parse_str(source).expect("type should parse")
     }
 
@@ -104,7 +107,7 @@ mod tests {
             "&mut i32",
         ];
 
-        // Unsupported tokens and mutable references should not match.
+        // References and unsupported tokens should not be treated as Copy.
         for ty in cases {
             assert!(!is_copy_type(&parse_type(ty)), "{ty}");
         }

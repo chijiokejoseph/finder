@@ -1,9 +1,14 @@
 //! Recursive getter rewriting for supported standard-library field types.
+//!
+//! Supported wrappers are planned recursively into an idiomatic borrowed return
+//! type and body expression. Stored references are peeled before the peeled type
+//! is rewritten, while unsupported types fall back to the default getter.
 
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::Type;
 
+// Internal modules for accessor identifiers, planning, and type rewrites.
 mod accessor_idents;
 mod build_plan;
 mod classify_type;
@@ -11,6 +16,7 @@ mod getter_plan;
 mod type_layer;
 mod types;
 
+// Re-export the identifier holder used by the derive entry points.
 pub(crate) use accessor_idents::AccessorIdents;
 
 // Helpers for reference detection, planning, and type classification.
@@ -19,7 +25,15 @@ use build_plan::{build_layer_plan, build_plan};
 use classify_type::classify_type;
 use getter_plan::GetterPlan;
 
-/// Emits a specialized getter when the field type has a supported outer wrapper.
+/// Builds a specialized getter method for `ty` and the supplied identifiers.
+///
+/// Reference types are peeled and dereferenced to reach their underlying place
+/// before planning, so a stored `&String` or `&PathBuf` still rewrites to
+/// `&str` or `&Path`. For non-reference types, the outer wrapper must be one
+/// recognized by [`classify_type()`].
+///
+/// Returns `None` when `ty` is not a reference and its outer type is not a
+/// supported wrapper, allowing the caller to emit the default borrowed getter.
 pub(crate) fn rewrite_getter(ty: &Type, idents: AccessorIdents<'_>) -> Option<TokenStream> {
     // Extract the generated getter and source field identifiers.
     let AccessorIdents { getter, field } = idents;
@@ -35,6 +49,7 @@ pub(crate) fn rewrite_getter(ty: &Type, idents: AccessorIdents<'_>) -> Option<To
     // Destructure the generated return type and body for emission.
     let GetterPlan { return_ty, body } = plan;
 
+    // Emit the specialized getter method with its rewritten signature.
     Some(quote! {
         pub fn #getter(&self) -> #return_ty {
             #body
@@ -50,25 +65,31 @@ mod tests {
 
     use super::{AccessorIdents, build_plan::build_plan, getter_plan::GetterPlan, rewrite_getter};
 
-    // Build a plan for a parsed field type using a representative field reference.
+    // Build a plan for a parsed field type using a representative field place.
     pub(super) fn plan_for(source: &str) -> GetterPlan {
+        // Parse the source type and build a plan from a representative field place.
         let ty: Type = parse_str(source).expect("type should parse");
         build_plan(&ty, quote!(self.field))
     }
 
     // Render tokens to a compact string for structural comparison.
     pub(super) fn tokens(value: impl ToTokens) -> String {
+        // Flatten the token stream into a whitespace-delimited string.
         value.to_token_stream().to_string()
     }
 
     #[test]
     fn rewrite_getter_emits_specialized_method() {
+        // Parse the supported field type and construct accessor identifiers.
         let ty: Type = parse_str("Arc<Option<Vec<String>>>").expect("type should parse");
         let getter = Ident::new("get_items", Span::call_site());
         let field = Ident::new("items", Span::call_site());
+
+        // Build the specialized getter for the composite type.
         let method = rewrite_getter(&ty, AccessorIdents::new(&getter, &field))
             .expect("Arc should produce a specialized getter");
 
+        // Check that the generated signature and body match the plan.
         assert_eq!(
             tokens(method),
             tokens(quote! {
@@ -124,12 +145,14 @@ mod tests {
 
     #[test]
     fn unsupported_wrappers_fall_back_to_default_getter() {
+        // Construct accessor identifiers for the unsupported field cases.
         let getter = Ident::new("get_field", Span::call_site());
         let field = Ident::new("field", Span::call_site());
 
+        // Verify unsupported wrappers produce no specialized rewrite.
         for source in ["Mutex<Vec<u8>>", "RefCell<String>", "Vec"] {
+            // Parse the type and check that rewriting declines it.
             let ty: Type = parse_str(source).expect("type should parse");
-
             assert!(
                 rewrite_getter(&ty, AccessorIdents::new(&getter, &field)).is_none(),
                 "{source}"
