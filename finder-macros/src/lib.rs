@@ -380,7 +380,7 @@ mod tests {
             tokens(quote! {
                 impl User {
                     pub fn name(&self) -> &str {
-                        (&self.name).as_str()
+                        self.name.as_str()
                     }
                     pub fn age(&self) -> u8 {
                         self.age

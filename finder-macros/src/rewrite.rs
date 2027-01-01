@@ -13,17 +13,26 @@ mod types;
 
 pub(crate) use accessor_idents::AccessorIdents;
 
-use build_plan::build_plan;
+// Helpers for reference detection, planning, and type classification.
+use crate::copy_trait::is_ref_type;
+use build_plan::{build_layer_plan, build_plan};
 use classify_type::classify_type;
 use getter_plan::GetterPlan;
 
 /// Emits a specialized getter when the field type has a supported outer wrapper.
 pub(crate) fn rewrite_getter(ty: &Type, idents: AccessorIdents<'_>) -> Option<TokenStream> {
-    classify_type(ty)?;
+    // Extract the generated getter and source field identifiers.
+    let AccessorIdents { getter, field } = idents;
 
     // Build the complete getter from the recursive return type and body plan.
-    let AccessorIdents { getter, field } = idents;
-    let plan = build_plan(ty, quote!(&self.#field));
+    let plan = if is_ref_type(ty) {
+        build_plan(ty, quote!(self.#field))
+    } else {
+        let layer = classify_type(ty)?;
+        build_layer_plan(layer, quote!(self.#field))
+    };
+
+    // Destructure the generated return type and body for emission.
     let GetterPlan { return_ty, body } = plan;
 
     Some(quote! {
@@ -35,7 +44,7 @@ pub(crate) fn rewrite_getter(ty: &Type, idents: AccessorIdents<'_>) -> Option<To
 
 #[cfg(test)]
 mod tests {
-    use proc_macro2::{Ident, Span};
+    use proc_macro2::{Ident, Span, TokenStream};
     use quote::{ToTokens, quote};
     use syn::{Type, parse_str};
 
@@ -44,7 +53,7 @@ mod tests {
     // Build a plan for a parsed field type using a representative field reference.
     pub(super) fn plan_for(source: &str) -> GetterPlan {
         let ty: Type = parse_str(source).expect("type should parse");
-        build_plan(&ty, quote!(&self.field))
+        build_plan(&ty, quote!(self.field))
     }
 
     // Render tokens to a compact string for structural comparison.
@@ -64,10 +73,52 @@ mod tests {
             tokens(method),
             tokens(quote! {
                 pub fn get_items(&self) -> Option<&[String]> {
-                    (&**(&self.items)).as_ref().map(|value| (value).as_slice())
+                    (*self.items).as_ref().map(|value| (*value).as_slice())
                 }
             })
         );
+    }
+
+    #[test]
+    fn reference_fields_rewrite_the_peeled_type() {
+        // List reference field types with their expected return types and bodies.
+        let cases = [
+            ("&String", "&str", "(*self.field).as_str()"),
+            ("&mut String", "&str", "(*self.field).as_str()"),
+            ("&&u8", "&u8", "&(*(*self.field))"),
+            (
+                "Option<&String>",
+                "Option<&str>",
+                "self.field.as_ref().map(|value| (*(*value)).as_str())",
+            ),
+        ];
+
+        // Verify every reference form rewrites after peeling references.
+        for (source, expected_ty, expected_body) in cases {
+            // Parse the input type and expected output tokens.
+            let ty: Type = parse_str(source).expect("type should parse");
+            let expected_ty: Type = parse_str(expected_ty).expect("expected type should parse");
+            let expected_body: TokenStream =
+                parse_str(expected_body).expect("expected body should parse");
+
+            // Build the actual and expected getter token streams.
+            let getter = Ident::new("field", Span::call_site());
+            let field = Ident::new("field", Span::call_site());
+            let method = rewrite_getter(&ty, AccessorIdents::new(&getter, &field))
+                .expect("reference field should produce a getter");
+            let expected = tokens(quote! {
+                pub fn field(&self) -> #expected_ty {
+                    #expected_body
+                }
+            });
+
+            // Compare compact token strings to ignore formatting.
+            assert_eq!(
+                tokens(method).replace(' ', ""),
+                expected.replace(' ', ""),
+                "{source}"
+            );
+        }
     }
 
     #[test]

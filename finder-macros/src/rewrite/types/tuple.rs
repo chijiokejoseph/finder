@@ -15,7 +15,7 @@ pub(in crate::rewrite) fn build_tuple_plan(
         .enumerate()
         .map(|(position, element_ty)| {
             let index = syn::Index::from(position);
-            let element_value = quote!(&(#value).#index);
+            let element_value = quote!(#value.#index);
             let plan = build_plan(element_ty, element_value);
 
             (plan.return_ty, plan.body)
@@ -42,7 +42,7 @@ mod tests {
         assert_eq!(
             plan.body.to_string(),
             tokens(quote! {
-                ((&(&self.field).0).as_str(), (&(&self.field).1).as_slice(),)
+                (self.field.0.as_str(), self.field.1.as_slice(),)
             })
         );
     }

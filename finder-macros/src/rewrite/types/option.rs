@@ -13,18 +13,18 @@ pub(in crate::rewrite) fn build_option_plan(inner_ty: &Type, value: TokenStream)
     if is_copy_type(inner_ty) {
         return GetterPlan {
             return_ty: parse_quote!(Option<#inner_ty>),
-            body: quote!((#value).as_ref().copied()),
+            body: quote!(#value.as_ref().copied()),
         };
     }
 
     // Map the inner plan over the borrowed Option value.
-    let inner_plan = build_plan(inner_ty, quote!(value));
+    let inner_plan = build_plan(inner_ty, quote!((*value)));
     let inner_return_ty = inner_plan.return_ty;
     let inner_body = inner_plan.body;
 
     GetterPlan {
         return_ty: parse_quote!(Option<#inner_return_ty>),
-        body: quote!((#value).as_ref().map(|value| #inner_body)),
+        body: quote!(#value.as_ref().map(|value| #inner_body)),
     }
 }
 
@@ -41,7 +41,7 @@ mod tests {
         assert_eq!(tokens(&plan.return_ty), tokens(quote!(Option<i32>)));
         assert_eq!(
             plan.body.to_string(),
-            tokens(quote!((&self.field).as_ref().copied()))
+            tokens(quote!(self.field.as_ref().copied()))
         );
     }
 
@@ -53,7 +53,7 @@ mod tests {
         assert_eq!(
             plan.body.to_string(),
             tokens(quote! {
-                (&self.field).as_ref().map(|value| (value).as_str())
+                self.field.as_ref().map(|value| (*value).as_str())
             })
         );
     }

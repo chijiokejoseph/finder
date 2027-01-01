@@ -9,8 +9,8 @@ pub(in crate::rewrite) fn build_smart_pointer_plan(
     inner_ty: &Type,
     value: TokenStream,
 ) -> GetterPlan {
-    // Dereference the smart pointer to `&T`, then recurse into the inner plan.
-    let inner_value = quote!(&**(#value));
+    // Dereference the smart pointer to its inner place, then recurse.
+    let inner_value = quote!((*#value));
     build_plan(inner_ty, inner_value)
 }
 
@@ -28,7 +28,7 @@ mod tests {
         assert_eq!(
             plan.body.to_string(),
             tokens(quote! {
-                (&**(&self.field)).as_ref().map(|value| (value).as_slice())
+                (*self.field).as_ref().map(|value| (*value).as_slice())
             })
         );
     }
@@ -43,7 +43,7 @@ mod tests {
             assert_eq!(tokens(&plan.return_ty), tokens(quote!(&[u8])), "{source}");
             assert_eq!(
                 plan.body.to_string(),
-                tokens(quote!((&**(&self.field)).as_slice())),
+                tokens(quote!((*self.field).as_slice())),
                 "{source}"
             );
         }

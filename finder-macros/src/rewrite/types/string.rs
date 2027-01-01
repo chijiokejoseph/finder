@@ -8,7 +8,7 @@ use crate::rewrite::getter_plan::GetterPlan;
 pub(in crate::rewrite) fn build_string_plan(value: TokenStream) -> GetterPlan {
     GetterPlan {
         return_ty: parse_quote!(&str),
-        body: quote!((#value).as_str()),
+        body: quote!(#value.as_str()),
     }
 }
 
@@ -28,7 +28,7 @@ mod tests {
             assert_eq!(tokens(&plan.return_ty), tokens(quote!(&str)), "{source}");
             assert_eq!(
                 plan.body.to_string(),
-                tokens(quote!((&self.field).as_str())),
+                tokens(quote!(self.field.as_str())),
                 "{source}"
             );
         }
