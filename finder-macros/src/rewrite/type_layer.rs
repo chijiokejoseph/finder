@@ -9,5 +9,8 @@ pub(super) enum TypeLayer<'a> {
     SmartPointer(&'a Type),
 
     String,
+    /// `PathBuf` returns `&Path` via `as_path`.
+    PathBuf,
+    /// Tuple types rewrite each element from its tuple position into views.
     Tuple(&'a Punctuated<Type, Token![,]>),
 }

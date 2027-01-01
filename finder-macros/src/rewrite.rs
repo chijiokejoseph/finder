@@ -86,6 +86,7 @@ mod tests {
             ("&String", "&str", "(*self.field).as_str()"),
             ("&mut String", "&str", "(*self.field).as_str()"),
             ("&&u8", "&u8", "&(*(*self.field))"),
+            ("&PathBuf", "&::std::path::Path", "(*self.field).as_path()"),
             (
                 "Option<&String>",
                 "Option<&str>",

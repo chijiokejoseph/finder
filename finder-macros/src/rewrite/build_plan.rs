@@ -9,8 +9,8 @@ use super::{
     getter_plan::GetterPlan,
     type_layer::TypeLayer,
     types::{
-        build_option_plan, build_smart_pointer_plan, build_string_plan, build_tuple_plan,
-        build_vec_plan,
+        build_option_plan, build_path_plan, build_smart_pointer_plan, build_string_plan,
+        build_tuple_plan, build_vec_plan,
     },
 };
 
@@ -73,6 +73,7 @@ pub(in crate::rewrite) fn build_layer_plan(layer: TypeLayer<'_>, value: TokenStr
     // Dispatch each supported layer to its dedicated planner.
     match layer {
         TypeLayer::String => build_string_plan(value),
+        TypeLayer::PathBuf => build_path_plan(value),
         TypeLayer::Vec(element_ty) => build_vec_plan(element_ty, value),
         TypeLayer::SmartPointer(inner_ty) => build_smart_pointer_plan(inner_ty, value),
         TypeLayer::Option(inner_ty) => build_option_plan(inner_ty, value),

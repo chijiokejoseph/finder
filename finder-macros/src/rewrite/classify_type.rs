@@ -58,6 +58,12 @@ pub(super) fn classify_type(ty: &Type) -> Option<TypeLayer<'_>> {
         return last.arguments.is_none().then_some(TypeLayer::String);
     }
 
+    // Recognize PathBuf with an optional std path prefix.
+    if matches_type(path, &["std"], "path", "PathBuf") {
+        return last.arguments.is_none().then_some(TypeLayer::PathBuf);
+    }
+
+    // Wrapper types require a single angle-bracketed type argument.
     let PathArguments::AngleBracketed(args) = &last.arguments else {
         return None;
     };
